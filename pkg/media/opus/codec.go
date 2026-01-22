@@ -20,7 +20,10 @@ import (
 	"github.com/livekit/protocol/logger"
 )
 
-const SDPName = "opus/48000/2"
+const (
+	SDPName  = "opus/48000"
+	channels = 1 // Mono to match SIP server configuration
+)
 
 func init() {
 	msdk.RegisterCodec(rtp.NewAudioCodec(msdk.CodecInfo{
@@ -35,18 +38,18 @@ func init() {
 }
 
 func decodeRTP(w msdk.PCM16Writer) msdk.WriteCloser[Sample] {
-	// Use 2 channels (stereo) for Opus
-	codec, err := Decode(w, 2, logger.GetLogger())
+	// Use mono (1 channel) to match SIP server configuration
+	codec, err := Decode(w, channels, logger.GetLogger())
 	if err != nil {
-		// Fallback: this shouldn't happen as Decode validates targetChannels
+		// Fallback: this shouldn't happen as Decode validates parameters
 		panic(err)
 	}
 	return codec
 }
 
 func encodeRTP(w msdk.WriteCloser[Sample]) msdk.PCM16Writer {
-	// Use 2 channels (stereo) for Opus
-	codec, err := Encode(w, 2, logger.GetLogger())
+	// Use mono (1 channel) to match SIP server configuration
+	codec, err := Encode(w, channels, logger.GetLogger())
 	if err != nil {
 		// Fallback: this shouldn't happen as Encode creates the encoder
 		panic(err)
