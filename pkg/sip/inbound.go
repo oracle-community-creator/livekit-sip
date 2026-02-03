@@ -1796,7 +1796,7 @@ func (c *sipInbound) setCSeq(req *sip.Request) {
 	c.nextRequestCSeq++
 }
 
-func (c *sipInbound) sendBye(ctx context.Context) {
+func (c *sipInbound) sendBye(ctx context.Context, code sip.StatusCode, status string) {
 	ctx = context.WithoutCancel(ctx)
 	if c.inviteOk == nil {
 		return // call wasn't established
@@ -1812,6 +1812,16 @@ func (c *sipInbound) sendBye(ctx context.Context) {
 		for k, v := range c.setHeaders(nil) {
 			r.AppendHeader(sip.NewHeader(k, v))
 		}
+	}
+
+	// Add Reason header if a cause is provided
+	if code != 0 {
+		reason := ReasonHeader{
+			Type:  "SIP",
+			Cause: int(code),
+			Text:  status,
+		}
+		r.AppendHeader(sip.NewHeader("Reason", reason.FormatValue()))
 	}
 
 	c.setCSeq(r)
@@ -1934,8 +1944,7 @@ func (c *sipInbound) CloseWithStatus(ctx context.Context, code sip.StatusCode, s
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.inviteOk != nil {
-		// TODO: add cause for a failure, if any
-		c.sendBye(ctx)
+		c.sendBye(ctx, code, status)
 	} else if c.inviteTx != nil {
 		c.sendStatus(ctx, code, status)
 	} else {

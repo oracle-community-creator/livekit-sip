@@ -137,3 +137,58 @@ func TestParseReason(t *testing.T) {
 		})
 	}
 }
+
+func TestFormatReasonHeader(t *testing.T) {
+	cases := []struct {
+		Name     string
+		Reason   ReasonHeader
+		Expected string
+	}{
+		{
+			Name:     "empty",
+			Reason:   ReasonHeader{},
+			Expected: "",
+		},
+		{
+			Name: "cause only",
+			Reason: ReasonHeader{
+				Type:  "SIP",
+				Cause: 486,
+			},
+			Expected: "SIP ;cause=486",
+		},
+		{
+			Name: "cause and text",
+			Reason: ReasonHeader{
+				Type:  "SIP",
+				Cause: 486,
+				Text:  "Busy Here",
+			},
+			Expected: `SIP ;cause=486 ;text="Busy Here"`,
+		},
+		{
+			Name: "cause zero with text",
+			Reason: ReasonHeader{
+				Type:  "SIP",
+				Cause: 0,
+				Text:  "Success",
+			},
+			Expected: `SIP ;cause=0 ;text="Success"`,
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.Name, func(t *testing.T) {
+			result := c.Reason.FormatValue()
+			require.Equal(t, c.Expected, result)
+
+			// Verify round-trip for non-empty headers
+			if c.Expected != "" {
+				parsed, err := ParseReasonHeader(result)
+				require.NoError(t, err)
+				// Type is lowercased during parsing
+				c.Reason.Type = "sip"
+				require.Equal(t, c.Reason, parsed)
+			}
+		})
+	}
+}

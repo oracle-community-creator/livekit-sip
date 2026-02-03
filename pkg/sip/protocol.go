@@ -518,6 +518,18 @@ func (r ReasonHeader) String() string {
 	return fmt.Sprintf("%s-%d: %s", r.Type, r.Cause, r.Text)
 }
 
+// FormatValue formats the ReasonHeader as a SIP Reason header value according to RFC 3326.
+// Example output: SIP ;cause=486 ;text="Busy Here"
+func (r ReasonHeader) FormatValue() string {
+	if r.IsZero() {
+		return ""
+	}
+	if r.Text == "" {
+		return fmt.Sprintf("%s ;cause=%d", r.Type, r.Cause)
+	}
+	return fmt.Sprintf("%s ;cause=%d ;text=%q", r.Type, r.Cause, r.Text)
+}
+
 func ParseReasonHeader(header string) (ReasonHeader, error) {
 	list := strings.Split(header, ";")
 	if len(list) < 2 {
